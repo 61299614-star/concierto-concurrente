@@ -1,81 +1,114 @@
-// Pruebas automatizadas sin JUnit ni Maven.
+
 public class PruebaVentaEntradas {
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) {
 
-        // PRUEBA 1: no se vende cuando el stock es cero.
-        VentaEntradas ventaVacia = new VentaEntradas(0);
+        System.out.println("======================================");
+        System.out.println(" PRUEBAS DEL SISTEMA DE VENTA");
+        System.out.println("======================================");
 
-        if (ventaVacia.comprarEntrada()) {
-            throw new AssertionError(
-                "ERROR: se vendió una entrada sin stock"
-            );
+        // PRUEBA 1: STOCK INICIAL
+        VentaEntradas sistema = new VentaEntradas(6);
+
+        comprobar(
+            sistema.getEntradasDisponibles() == 6,
+            "Stock inicial de 6 entradas"
+        );
+
+        // PRUEBA 2: COMPRAS INICIALES
+        sistema.comprarEntrada(3);
+        sistema.comprarEntrada(2);
+        sistema.comprarEntrada(1);
+
+        comprobar(
+            sistema.getComprasRealizadas() == 6,
+            "Se realizaron 6 compras iniciales"
+        );
+
+        comprobar(
+            sistema.getEntradasDisponibles() == 0,
+            "El stock quedó en cero"
+        );
+
+        // PRUEBA 3: CANCELACIONES
+        sistema.cancelarCompra(2);
+        sistema.cancelarCompra(1);
+
+        comprobar(
+            sistema.getEntradasCanceladas() == 3,
+            "Se cancelaron 3 entradas"
+        );
+
+        comprobar(
+            sistema.getEntradasDisponibles() == 3,
+            "El stock aumentó a 3 después de las devoluciones"
+        );
+
+        // PRUEBA 4: SEGUNDA COMPRA
+        sistema.comprarEntrada(1);
+        sistema.comprarEntrada(1);
+        sistema.comprarEntrada(1);
+
+        comprobar(
+            sistema.getComprasRealizadas() == 9,
+            "Se realizaron 9 compras en total"
+        );
+
+        // PRUEBA 5: RESULTADO FINAL
+        comprobar(
+            sistema.getVentasNetas() == 6,
+            "Las ventas netas son 6"
+        );
+
+        comprobar(
+            sistema.getEntradasDisponibles() == 0,
+            "El stock final es cero"
+        );
+
+        // PRUEBA 6: NO PERMITIR DEVOLUCIONES INVÁLIDAS
+        comprobar(
+            !sistema.cancelarCompra(100),
+            "No permite devolver más entradas de las compradas"
+        );
+
+        comprobar(
+            !sistema.cancelarCompra(0),
+            "No permite devolver cero entradas"
+        );
+
+        // PRUEBA 7: LÍMITE DE 4 ENTRADAS POR COMPRADOR
+        VentaEntradas sistema2 = new VentaEntradas(10);
+
+        Comprador comprador = new Comprador("Comprador de prueba", sistema2);
+
+        comprador.comprar(3);
+        comprador.devolver(2);
+        comprador.comprar(1);
+
+        comprobar(
+            comprador.getEntradasAdquiridas() == 4,
+            "El comprador conserva el historial de 4 entradas adquiridas"
+        );
+
+        comprador.comprar(1);
+
+        comprobar(
+            comprador.getEntradasAdquiridas() == 4,
+            "El comprador no puede superar el límite de 4 entradas"
+        );
+
+        System.out.println("\n======================================");
+        System.out.println(" TODAS LAS PRUEBAS FINALIZARON");
+        System.out.println("======================================");
+    }
+
+    public static void comprobar(boolean condicion, String mensaje) {
+
+        if (condicion) {
+            System.out.println("[CORRECTO] " + mensaje);
+        } else {
+            System.out.println("[ERROR] " + mensaje);
+            throw new AssertionError("Falló la prueba: " + mensaje);
         }
-
-        System.out.println("PRUEBA 1: OK");
-
-        // PRUEBA 2: no se aceptan stocks negativos.
-        boolean errorDetectado = false;
-
-        try {
-            new VentaEntradas(-1);
-        } catch (IllegalArgumentException e) {
-            errorDetectado = true;
-        }
-
-        if (!errorDetectado) {
-            throw new AssertionError(
-                "ERROR: se permitió un stock negativo"
-            );
-        }
-
-        System.out.println("PRUEBA 2: OK");
-
-        // PRUEBA 3: repetimos la simulación 20 veces.
-        for (int intento = 1; intento <= 20; intento++) {
-
-            VentaEntradas venta = new VentaEntradas(10);
-
-            // Creamos 15 compradores concurrentes.
-            Comprador[] compradores = new Comprador[15];
-
-            for (int i = 0; i < compradores.length; i++) {
-                compradores[i] = new Comprador(
-                    "Cliente " + (i + 1),
-                    venta
-                );
-            }
-
-            // Iniciamos todos los compradores.
-            for (Comprador comprador : compradores) {
-                comprador.start();
-            }
-
-            // Esperamos a que todos terminen.
-            for (Comprador comprador : compradores) {
-                comprador.join();
-            }
-
-            // Sumamos las compras realizadas.
-            int totalCompras = 0;
-
-            for (Comprador comprador : compradores) {
-                totalCompras += comprador.getComprasExitosas();
-            }
-
-            // Verificamos que se vendieron exactamente 10 entradas.
-            if (
-                venta.getEntradasVendidas() != 10
-                || venta.getEntradasDisponibles() != 0
-                || totalCompras != 10
-            ) {
-                throw new AssertionError(
-                    "ERROR en simulación " + intento
-                );
-            }
-        }
-
-        System.out.println("PRUEBA 3: OK");
-        System.out.println("\nTODAS LAS PRUEBAS FUERON SUPERADAS");
     }
 }

@@ -1,41 +1,98 @@
-// Cada comprador se ejecutará como un hilo.
-public class Comprador extends Thread {
+
+public class Comprador implements Runnable {
 
     private String nombre;
-    private VentaEntradas venta;
-    private int comprasExitosas;
+    private VentaEntradas sistema;
 
-    public Comprador(String nombre, VentaEntradas venta) {
-        super();
+    private int entradasAdquiridas;
+    private int entradasConservadas;
+
+    private int cantidad;
+    private String operacion;
+
+    public Comprador(String nombre, VentaEntradas sistema) {
         this.nombre = nombre;
-        this.venta = venta;
-        this.comprasExitosas = 0;
+        this.sistema = sistema;
+
+        this.entradasAdquiridas = 0;
+        this.entradasConservadas = 0;
     }
 
-    // Método ejecutado cuando llamamos a start().
+    // Programar una compra
+    public void programarCompra(int cantidad) {
+        this.cantidad = cantidad;
+        this.operacion = "COMPRAR";
+    }
+
+    // Programar una devolución
+    public void programarDevolucion(int cantidad) {
+        this.cantidad = cantidad;
+        this.operacion = "DEVOLVER";
+    }
+
     @Override
     public void run() {
-        while (venta.comprarEntrada()) {
-            comprasExitosas++;
 
-            System.out.println(nombre + " compró una entrada");
-
-            try {
-                // Pausa breve para visualizar la concurrencia.
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                // Restauramos el estado de interrupción.
-                Thread.currentThread().interrupt();
-                break;
-            }
+        if (operacion.equals("COMPRAR")) {
+            comprar(cantidad);
+        } else if (operacion.equals("DEVOLVER")) {
+            devolver(cantidad);
         }
-
-        System.out.println(
-            nombre + " finalizó. Compras realizadas: " + comprasExitosas
-        );
     }
 
-    public int getComprasExitosas() {
-        return comprasExitosas;
+    // Compra con límite máximo de 4 entradas adquiridas
+    public synchronized void comprar(int cantidad) {
+
+        if (cantidad <= 0) {
+            System.out.println(nombre + ": cantidad de compra inválida.");
+            return;
+        }
+
+        if (entradasAdquiridas + cantidad > 4) {
+            System.out.println(nombre + ": supera el límite de 4 entradas.");
+            return;
+        }
+
+        if (sistema.comprarEntrada(cantidad)) {
+
+            entradasAdquiridas += cantidad;
+            entradasConservadas += cantidad;
+
+            System.out.println(nombre + " compró " + cantidad + " entrada(s).");
+
+        } else {
+            System.out.println(nombre + ": no hay suficientes entradas disponibles.");
+        }
+    }
+
+    // Devolución de entradas
+    public synchronized void devolver(int cantidad) {
+
+        if (cantidad <= 0 || cantidad > entradasConservadas) {
+            System.out.println(nombre + ": no puede devolver esa cantidad.");
+            return;
+        }
+
+        if (sistema.cancelarCompra(cantidad)) {
+
+            entradasConservadas -= cantidad;
+
+            System.out.println(nombre + " devolvió " + cantidad + " entrada(s).");
+
+        } else {
+            System.out.println(nombre + ": no se pudo realizar la devolución.");
+        }
+    }
+
+    public synchronized int getEntradasAdquiridas() {
+        return entradasAdquiridas;
+    }
+
+    public synchronized int getEntradasConservadas() {
+        return entradasConservadas;
+    }
+
+    public String getNombre() {
+        return nombre;
     }
 }

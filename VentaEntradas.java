@@ -1,47 +1,59 @@
-// Clase que administra las entradas del concierto.
+
 public class VentaEntradas {
 
-    // Cantidad de entradas disponibles.
     private int entradasDisponibles;
+    private int comprasRealizadas;
+    private int entradasCanceladas;
 
-    // Cantidad de entradas vendidas.
-    private int entradasVendidas;
-
-    // Constructor.
-    public VentaEntradas(int cantidad) {
-        // Evitamos crear un sistema con stock negativo.
-        if (cantidad < 0) {
-            throw new IllegalArgumentException(
-                "La cantidad no puede ser negativa"
-            );
+    public VentaEntradas(int entradasDisponibles) {
+        if (entradasDisponibles < 0) {
+            throw new IllegalArgumentException("El stock no puede ser negativo");
         }
 
-        this.entradasDisponibles = cantidad;
-        this.entradasVendidas = 0;
+        this.entradasDisponibles = entradasDisponibles;
+        this.comprasRealizadas = 0;
+        this.entradasCanceladas = 0;
     }
 
-    // Solo un hilo puede ejecutar este método a la vez
-    // sobre el mismo objeto VentaEntradas.
-    public synchronized boolean comprarEntrada() {
-        // Si no hay entradas, la compra no se realiza.
-        if (entradasDisponibles == 0) {
+    // Compra protegida con synchronized
+    public synchronized boolean comprarEntrada(int cantidad) {
+
+        if (cantidad <= 0 || cantidad > entradasDisponibles) {
             return false;
         }
 
-        // Descontamos una entrada y registramos la venta.
-        entradasDisponibles--;
-        entradasVendidas++;
+        entradasDisponibles -= cantidad;
+        comprasRealizadas += cantidad;
 
         return true;
     }
 
-    // Consulta segura del stock disponible.
+    // Cancelación protegida con synchronized
+    public synchronized boolean cancelarCompra(int cantidad) {
+
+        if (cantidad <= 0 || cantidad > comprasRealizadas - entradasCanceladas) {
+            return false;
+        }
+
+        entradasDisponibles += cantidad;
+        entradasCanceladas += cantidad;
+
+        return true;
+    }
+
     public synchronized int getEntradasDisponibles() {
         return entradasDisponibles;
     }
 
-    // Consulta segura de las entradas vendidas.
-    public synchronized int getEntradasVendidas() {
-        return entradasVendidas;
+    public synchronized int getComprasRealizadas() {
+        return comprasRealizadas;
+    }
+
+    public synchronized int getEntradasCanceladas() {
+        return entradasCanceladas;
+    }
+
+    public synchronized int getVentasNetas() {
+        return comprasRealizadas - entradasCanceladas;
     }
 }
